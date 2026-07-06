@@ -1,117 +1,564 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EchoAI - Voice Notes</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-    <div class="unit">
-
-        <!-- Nameplate -->
-        <header class="nameplate">
-            <div class="screw tl"></div>
-            <div class="screw tr"></div>
-            <div class="brand">
-                <span class="brand-mark">◉</span>
-                <h1>ECHO<span>AI</span></h1>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="EchoAI ambient voice operating system with Azure Speech" />
+    <title>EchoAI | Ambient Voice OS</title>
+    <link rel="stylesheet" href="/tailwind.css" />
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(45, 212, 191, 0.12), transparent 28%),
+          radial-gradient(circle at bottom right, rgba(129, 140, 248, 0.18), transparent 32%),
+          #030303;
+      }
+      .glass {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(24px) saturate(140%);
+        -webkit-backdrop-filter: blur(24px) saturate(140%);
+        box-shadow: 0 35px 80px rgba(0, 0, 0, 0.35);
+      }
+      .ambient-orb {
+        position: relative;
+        width: min(72vw, 320px);
+        aspect-ratio: 1;
+        border-radius: 9999px;
+        display: grid;
+        place-items: center;
+        transition: all 0.6s ease;
+        transform: translateZ(0);
+      }
+      .ambient-orb::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: radial-gradient(circle, rgba(255,255,255,0.18), transparent 58%);
+        filter: blur(20px);
+        opacity: 0.75;
+      }
+      .orb-core {
+        position: relative;
+        width: 45%;
+        aspect-ratio: 1;
+        border-radius: 9999px;
+        background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), rgba(119, 139, 255, 0.4) 35%, rgba(3, 3, 3, 0.98));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 0 30px rgba(255,255,255,0.22), 0 0 60px rgba(0,0,0,0.35);
+      }
+      .orb-ring {
+        position: absolute;
+        inset: 8%;
+        border-radius: inherit;
+        border: 1px solid rgba(255,255,255,0.08);
+        opacity: 0.6;
+        transform-origin: center;
+      }
+      .ring-a { inset: 4%; border-color: rgba(255,255,255,0.1); }
+      .ring-b { inset: 14%; border-color: rgba(255,255,255,0.08); }
+      .ambient-orb.state-idle {
+        background: radial-gradient(circle at 30% 30%, rgba(79, 70, 229, 0.2), rgba(3, 3, 3, 0.1));
+        animation: idleAura 7s ease-in-out infinite;
+      }
+      .ambient-orb.state-listening {
+        background: radial-gradient(circle at 30% 30%, rgba(16, 185, 129, 0.24), rgba(3, 3, 3, 0.06));
+        animation: listeningPulse 1.2s ease-in-out infinite;
+      }
+      .ambient-orb.state-processing {
+        background: radial-gradient(circle at 30% 30%, rgba(45, 212, 191, 0.22), rgba(129, 140, 248, 0.26));
+        animation: processingWave 1.8s ease-in-out infinite;
+      }
+      .ambient-orb.state-listening .ring-a,
+      .ambient-orb.state-listening .ring-b {
+        animation: ringSweep 1.2s ease-out infinite;
+      }
+      .ambient-orb.state-processing .ring-a {
+        animation: ringSweep 1.1s linear infinite;
+      }
+      .ambient-orb.state-processing .ring-b {
+        animation: ringSweep 1.6s linear infinite reverse;
+      }
+      @keyframes idleAura {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.03); }
+      }
+      @keyframes listeningPulse {
+        0%, 100% { transform: scale(1); filter: brightness(0.96); }
+        50% { transform: scale(1.06); filter: brightness(1.08); }
+      }
+      @keyframes processingWave {
+        0%, 100% { transform: scale(0.96) rotate(0deg); }
+        50% { transform: scale(1.05) rotate(8deg); }
+      }
+      @keyframes ringSweep {
+        0% { transform: rotate(0deg); opacity: 0.55; }
+        50% { opacity: 0.95; }
+        100% { transform: rotate(360deg); opacity: 0.55; }
+      }
+      .terminal-panel {
+        background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+      }
+      .tag-chip {
+        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.05);
+      }
+      .record-card {
+        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.035);
+      }
+      .fade-in { animation: fadeIn 0.35s ease; }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen text-slate-100">
+    <div class="relative min-h-screen overflow-hidden">
+      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.05),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(129,140,248,0.08),transparent_28%)]"></div>
+      <main class="mx-auto flex min-h-screen max-w-7xl flex-col px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
+        <header class="glass rounded-[28px] px-4 py-4 sm:px-6">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-3">
+              <div class="flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-200">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"></path>
+                  <path d="M19 11a7 7 0 0 1-14 0"></path>
+                  <path d="M12 18v3"></path>
+                  <path d="M8 21h8"></path>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[10px] uppercase tracking-[0.3em] text-slate-400">Ambient Voice OS</p>
+                <h1 class="text-xl font-semibold tracking-[0.24em] text-white">ECHOAI</h1>
+              </div>
             </div>
-            <p class="tagline">MODEL 3 &nbsp;·&nbsp; VOICE TRANSCRIPTION &amp; SYNTHESIS UNIT</p>
-            <div class="power-row">
-                <span class="power-led on"></span>
-                <span class="power-label">AZURE AI SPEECH — ONLINE</span>
+            <div class="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-200">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+              Azure Speech • Online
             </div>
+          </div>
         </header>
 
-        <!-- INPUT MODULE : Speech to Text -->
-        <section class="module">
-            <div class="screw tl"></div>
-            <div class="screw tr"></div>
-            <div class="screw bl"></div>
-            <div class="screw br"></div>
-
-            <div class="module-header">
-                <span class="module-tag">CH.01 — INPUT</span>
-                <h2>Speech <span class="arrow">→</span> Text</h2>
+        <section class="mt-4 grid flex-1 gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+          <div class="glass rounded-[32px] p-4 sm:p-6 lg:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-[10px] uppercase tracking-[0.32em] text-slate-400">Core interface</p>
+                <h2 class="text-2xl font-semibold text-white">Liquid glass terminal</h2>
+              </div>
+              <div id="stateBadge" class="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-200">AMBIENT_IDLE</div>
             </div>
 
-            <div class="deck">
-                <div class="reel-window">
-                    <div class="reel" id="micDot">
-                        <div class="reel-hub"></div>
-                    </div>
-                    <div class="reel" id="reel2">
-                        <div class="reel-hub"></div>
-                    </div>
+            <div class="terminal-panel mt-6 rounded-[28px] border border-white/10 px-4 py-6 sm:px-6 lg:px-8">
+              <div class="flex flex-col items-center justify-center">
+                <div id="visualizer" class="ambient-orb state-idle">
+                  <div class="orb-core"></div>
+                  <div class="orb-ring ring-a"></div>
+                  <div class="orb-ring ring-b"></div>
                 </div>
 
-                <div class="transport">
-                    <button id="startBtn" class="key key-rec">
-                        <span class="key-dot"></span> REC
-                    </button>
-                    <button id="stopBtn" class="key key-stop" disabled>■ STOP</button>
+                <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+                  <button id="startBtn" class="rounded-full border border-emerald-400/20 bg-emerald-400/12 px-4 py-2 text-sm font-medium text-emerald-200 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-50">
+                    <span class="mr-2 inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"></span>Listen
+                  </button>
+                  <button id="stopBtn" class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50" disabled>
+                    Stop
+                  </button>
+                  <button id="speakBtn" class="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-2 text-sm font-medium text-cyan-100 transition hover:bg-cyan-400/20">
+                    <span class="mr-2 inline-flex h-2.5 w-2.5 rounded-full bg-cyan-300"></span>Speak
+                  </button>
                 </div>
+
+                <div class="mt-8 w-full max-w-2xl rounded-[24px] border border-white/10 bg-black/20 p-4 sm:p-5">
+                  <div class="flex items-center justify-between text-sm text-slate-400">
+                    <span>Transcript stream</span>
+                    <span id="transcriptMeta" class="text-xs uppercase tracking-[0.24em]">Listening ready</span>
+                  </div>
+                  <div id="transcript" class="mt-3 min-h-[96px] text-lg leading-8 text-slate-100">
+                    Awaiting your next utterance.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-4">
+            <div class="glass rounded-[32px] p-4 sm:p-5">
+              <div class="flex items-center gap-2 text-sm text-slate-300">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="4" y1="7" x2="20" y2="7"></line>
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <line x1="4" y1="17" x2="20" y2="17"></line>
+                </svg>
+                <span>Voice control</span>
+              </div>
+              <label class="mt-4 block text-[10px] uppercase tracking-[0.28em] text-slate-400" for="voiceSelect">Voice profile</label>
+              <select id="voiceSelect" class="mt-2 w-full rounded-2xl border border-white/10 bg-black/25 px-3 py-3 text-sm text-slate-100 outline-none ring-0">
+                <option value="en-US-AvaNeural">Ava — Natural conversational</option>
+                <option value="en-US-AndrewNeural">Andrew — Deep professional</option>
+                <option value="en-GB-SoniaNeural">Sonia — Elegant British</option>
+                <option value="en-US-AriaNeural">Aria — Bright premium</option>
+              </select>
+
+              <label class="mt-4 block text-[10px] uppercase tracking-[0.28em] text-slate-400" for="ttsInput">Prompt payload</label>
+              <textarea id="ttsInput" class="mt-2 min-h-[120px] w-full rounded-[22px] border border-white/10 bg-black/25 px-3 py-3 text-sm text-slate-100 outline-none" placeholder="Compose a response for the ambient voice engine..."></textarea>
             </div>
 
-            <div class="readout-label">TRANSCRIPT READOUT</div>
-            <div id="transcript" class="readout">AWAITING INPUT_</div>
+            <div class="glass rounded-[32px] p-4 sm:p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-[10px] uppercase tracking-[0.28em] text-slate-400">Semantic tags</p>
+                  <h3 class="text-lg font-semibold text-white">Recorded context</h3>
+                </div>
+                <div class="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs text-cyan-100">Auto-tagged</div>
+              </div>
+              <div id="tagsContainer" class="mt-4 flex flex-wrap gap-2"></div>
+              <div id="recordList" class="mt-4 space-y-2"></div>
+            </div>
+
+            <div id="commandPanel" class="hidden rounded-[28px] border border-cyan-400/20 bg-cyan-400/10 p-4 text-sm text-cyan-50">
+              <div class="flex items-center justify-between">
+                <span class="font-medium">System overlay</span>
+                <span id="overlayBadge" class="text-xs uppercase tracking-[0.28em] text-cyan-100/80">Mock execution</span>
+              </div>
+              <div id="overlayBody" class="mt-2 text-sm text-cyan-50/90">No active command.</div>
+            </div>
+          </div>
         </section>
 
-        <!-- OUTPUT MODULE : Text to Speech -->
-        <section class="module">
-            <div class="screw tl"></div>
-            <div class="screw tr"></div>
-            <div class="screw bl"></div>
-            <div class="screw br"></div>
-
-            <div class="module-header">
-                <span class="module-tag">CH.02 — OUTPUT</span>
-                <h2>Text <span class="arrow">→</span> Speech</h2>
+        <footer class="glass mt-4 rounded-[28px] px-4 py-4 sm:px-6">
+          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex flex-wrap items-center gap-3 text-sm text-slate-300">
+              <div class="rounded-full border border-white/10 bg-white/5 px-3 py-2">Session: <span id="sessionStatus">idle</span></div>
+              <div class="rounded-full border border-white/10 bg-white/5 px-3 py-2">Latency: <span id="latencyValue">--</span></div>
+              <div class="rounded-full border border-white/10 bg-white/5 px-3 py-2">Uptime: <span id="uptimeValue">00:00:00</span></div>
             </div>
-
-            <label class="field-label" for="voiceSelect">VOICE SELECT</label>
-            <div class="dial-wrap">
-                <select id="voiceSelect" class="voice-select">
-                    <optgroup label="United States">
-                        <option value="en-US-AriaNeural">Aria — US, Female</option>
-                        <option value="en-US-GuyNeural">Guy — US, Male</option>
-                    </optgroup>
-                    <optgroup label="United Kingdom">
-                        <option value="en-GB-SoniaNeural">Sonia — UK, Female</option>
-                        <option value="en-GB-RyanNeural">Ryan — UK, Male</option>
-                    </optgroup>
-                    <optgroup label="Australia">
-                        <option value="en-AU-NatashaNeural">Natasha — AU, Female</option>
-                        <option value="en-AU-WilliamNeural">William — AU, Male</option>
-                    </optgroup>
-                    <optgroup label="India">
-                        <option value="en-IN-NeerjaNeural">Neerja — IN, Female</option>
-                        <option value="en-IN-PrabhatNeural">Prabhat — IN, Male</option>
-                    </optgroup>
-                    <optgroup label="Ireland">
-                        <option value="en-IE-EmilyNeural">Emily — IE, Female</option>
-                    </optgroup>
-                </select>
+            <div class="flex flex-wrap items-center gap-3 text-sm text-slate-300">
+              <div class="rounded-full border border-white/10 bg-white/5 px-3 py-2">Region: <span id="regionValue">pending</span></div>
+              <div class="rounded-full border border-white/10 bg-white/5 px-3 py-2">Logs: <span id="logCount">0</span></div>
+              <div id="stateLog" class="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-slate-200">System nominal</div>
             </div>
-
-            <textarea id="ttsInput" class="input-slot" placeholder="Type the line you want spoken..."></textarea>
-
-            <div class="transport">
-                <button id="speakBtn" class="key key-play">▶ SPEAK</button>
-                <div class="vu" id="eq" aria-hidden="true">
-                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-                </div>
-            </div>
-        </section>
-
-        <footer class="foot-note">SERIAL NO. 001 &nbsp;·&nbsp; BUILT ON NODE.JS + EXPRESS &nbsp;·&nbsp; POWERED BY AZURE AI SPEECH</footer>
+          </div>
+        </footer>
+      </main>
     </div>
 
-    <script src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
-    <script src="app.js"></script>
-</body>
+    <script src="/vendor/microsoft.cognitiveservices.speech.sdk.bundle.js"></script>
+    <script>
+      (() => {
+        const visualizer = document.getElementById('visualizer');
+        const stateBadge = document.getElementById('stateBadge');
+        const transcript = document.getElementById('transcript');
+        const transcriptMeta = document.getElementById('transcriptMeta');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const speakBtn = document.getElementById('speakBtn');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const ttsInput = document.getElementById('ttsInput');
+        const tagsContainer = document.getElementById('tagsContainer');
+        const recordList = document.getElementById('recordList');
+        const sessionStatus = document.getElementById('sessionStatus');
+        const latencyValue = document.getElementById('latencyValue');
+        const uptimeValue = document.getElementById('uptimeValue');
+        const regionValue = document.getElementById('regionValue');
+        const logCount = document.getElementById('logCount');
+        const stateLog = document.getElementById('stateLog');
+        const commandPanel = document.getElementById('commandPanel');
+        const overlayBadge = document.getElementById('overlayBadge');
+        const overlayBody = document.getElementById('overlayBody');
+
+        const state = {
+          recognition: null,
+          currentState: 'AMBIENT_IDLE',
+          region: 'pending',
+          latency: null,
+          logs: [],
+          records: [],
+          tags: new Map(),
+          startedAt: Date.now()
+        };
+
+        const tagRules = [
+          { tag: '#ideas', regex: /idea|brainstorm|concept|innovation/i },
+          { tag: '#todo', regex: /todo|followup|reminder|task/i },
+          { tag: '#meeting', regex: /meeting|sync|standup|review/i },
+          { tag: '#launch', regex: /launch|release|ship/i },
+          { tag: '#notes', regex: /note|summary|record/i }
+        ];
+
+        function setAppState(nextState) {
+          state.currentState = nextState;
+          stateBadge.textContent = nextState;
+          visualizer.className = `ambient-orb state-${nextState.toLowerCase().includes('processing') ? 'processing' : nextState.toLowerCase().includes('listening') ? 'listening' : 'idle'}`;
+          sessionStatus.textContent = nextState.replace(/_/g, ' ').toLowerCase();
+          updateTelemetry();
+        }
+
+        function updateTelemetry() {
+          const elapsedMs = Date.now() - state.startedAt;
+          const hours = String(Math.floor(elapsedMs / 3600000)).padStart(2, '0');
+          const minutes = String(Math.floor((elapsedMs % 3600000) / 60000)).padStart(2, '0');
+          const seconds = String(Math.floor((elapsedMs % 60000) / 1000)).padStart(2, '0');
+          uptimeValue.textContent = `${hours}:${minutes}:${seconds}`;
+          latencyValue.textContent = state.latency ? `${state.latency} ms` : '--';
+          regionValue.textContent = state.region || 'pending';
+          logCount.textContent = state.logs.length;
+          stateLog.textContent = state.logs[state.logs.length - 1] || 'System nominal';
+        }
+
+        function appendLog(message) {
+          state.logs.push(message);
+          state.logs = state.logs.slice(-6);
+          updateTelemetry();
+        }
+
+        function resetListeningUI() {
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+          transcriptMeta.textContent = 'Listening ready';
+          setAppState('AMBIENT_IDLE');
+        }
+
+        function resetSpeakingUI() {
+          speakBtn.disabled = false;
+          speakBtn.innerHTML = '<span class="mr-2 inline-flex h-2.5 w-2.5 rounded-full bg-cyan-300"></span>Speak';
+          setAppState('AMBIENT_IDLE');
+        }
+
+        function renderTags() {
+          if (!state.tags.size) {
+            tagsContainer.innerHTML = '<span class="tag-chip rounded-full px-3 py-1 text-sm text-slate-300">No semantic tags yet</span>';
+            return;
+          }
+
+          tagsContainer.innerHTML = Array.from(state.tags.entries())
+            .sort((a, b) => b[1] - a[1])
+            .map(([tag, count]) => `<span class="tag-chip rounded-full px-3 py-1 text-sm text-slate-100">${tag} · ${count}</span>`)
+            .join('');
+        }
+
+        function renderRecords() {
+          if (!state.records.length) {
+            recordList.innerHTML = '<div class="record-card rounded-2xl px-3 py-3 text-sm text-slate-400">No voice records yet.</div>';
+            return;
+          }
+
+          recordList.innerHTML = state.records.map((item) => `
+            <div class="record-card rounded-2xl px-3 py-3">
+              <div class="flex items-center justify-between gap-3 text-xs uppercase tracking-[0.24em] text-slate-400">
+                <span>${item.timestamp}</span>
+                <span>${item.tags.join(' ') || ''}</span>
+              </div>
+              <p class="mt-2 text-sm leading-6 text-slate-100">${item.text}</p>
+            </div>
+          `).join('');
+        }
+
+        function applySemanticTags(text) {
+          const tags = [];
+          tagRules.forEach(({ tag, regex }) => {
+            if (regex.test(text)) {
+              tags.push(tag);
+              state.tags.set(tag, (state.tags.get(tag) || 0) + 1);
+            }
+          });
+          if (!tags.length) {
+            state.tags.set('#notes', (state.tags.get('#notes') || 0) + 1);
+            tags.push('#notes');
+          }
+          renderTags();
+          return tags;
+        }
+
+        function handleTranscript(text) {
+          const clean = text.trim();
+          if (!clean) {
+            return;
+          }
+
+          const tags = applySemanticTags(clean);
+          state.records.unshift({
+            text: clean,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            tags
+          });
+          state.records = state.records.slice(0, 6);
+          renderRecords();
+          appendLog(`Captured: ${clean.slice(0, 40)}${clean.length > 40 ? '…' : ''}`);
+
+          const normalized = clean.toLowerCase();
+          if (normalized.includes('open document')) {
+            showOverlay('Document', 'A mock document panel is now expanded for review.');
+            return;
+          }
+          if (normalized.includes('export data')) {
+            showOverlay('Export', 'Virtual payload exported to /echoai/export.log');
+            return;
+          }
+          if (normalized.includes('clear terminal')) {
+            clearTerminal();
+          }
+        }
+
+        function showOverlay(title, body) {
+          commandPanel.classList.remove('hidden');
+          overlayBadge.textContent = title;
+          overlayBody.textContent = body;
+          appendLog(`${title} action triggered`);
+        }
+
+        function clearTerminal() {
+          transcript.classList.add('opacity-70');
+          setTimeout(() => {
+            transcript.textContent = 'Terminal cleared — ready for the next signal.';
+            transcript.classList.remove('opacity-70');
+          }, 180);
+          state.records = [];
+          state.tags.clear();
+          renderRecords();
+          renderTags();
+          appendLog('Terminal stream cleared');
+        }
+
+        async function getSpeechToken() {
+          const response = await fetch('/api/get-speech-token', { headers: { Accept: 'application/json' } });
+          if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || 'Speech service is unavailable.');
+          }
+          return response.json();
+        }
+
+        async function startListening() {
+          if (!window.SpeechSDK) {
+            transcript.textContent = 'Speech SDK is unavailable in this browser context.';
+            appendLog('Speech SDK unavailable');
+            return;
+          }
+
+          startBtn.disabled = true;
+          stopBtn.disabled = false;
+          transcript.textContent = 'Acquiring secure access...';
+          transcriptMeta.textContent = 'Connecting';
+          setAppState('LISTENING');
+
+          try {
+            const { token, region } = await getSpeechToken();
+            state.region = region;
+            const speechConfig = SpeechSDK.SpeechConfig.fromAuthorizationToken(token, region);
+            speechConfig.speechRecognitionLanguage = 'en-US';
+            const audioConfig = SpeechSDK.AudioConfig.fromDefaultMicrophoneInput();
+            state.recognition = new SpeechSDK.SpeechRecognizer(speechConfig, audioConfig);
+
+            state.recognition.recognizing = (sender, event) => {
+              transcript.textContent = event.result.text || 'Listening...';
+              transcriptMeta.textContent = 'Capturing';
+            };
+
+            state.recognition.recognized = (sender, event) => {
+              const text = event.result.text?.trim();
+              if (text) {
+                transcript.textContent = text;
+                handleTranscript(text);
+              }
+            };
+
+            state.recognition.canceled = () => {
+              transcript.textContent = 'Listening ended.';
+              appendLog('Recognition canceled');
+              resetListeningUI();
+            };
+
+            state.recognition.sessionStopped = () => {
+              appendLog('Session stopped');
+              resetListeningUI();
+            };
+
+            state.recognition.startContinuousRecognitionAsync(
+              () => {
+                transcriptMeta.textContent = 'Live';
+                appendLog('Listening connected');
+              },
+              (error) => {
+                transcript.textContent = `Connection issue: ${error}`;
+                appendLog('Recognition failed');
+                resetListeningUI();
+              }
+            );
+          } catch (error) {
+            transcript.textContent = error.message || 'Unable to start listening.';
+            appendLog('Token request failed');
+            resetListeningUI();
+          }
+        }
+
+        function stopListening() {
+          if (state.recognition) {
+            state.recognition.stopContinuousRecognitionAsync(() => {
+              state.recognition.close();
+              state.recognition = null;
+            });
+          }
+          resetListeningUI();
+        }
+
+        async function speakText() {
+          const text = ttsInput.value.trim();
+          if (!text) {
+            transcript.textContent = 'Type a synthesis prompt before speaking.';
+            return;
+          }
+
+          speakBtn.disabled = true;
+          speakBtn.innerHTML = '<span class="mr-2 inline-flex h-2.5 w-2.5 rounded-full bg-cyan-300"></span>Speaking';
+          setAppState('PROCESSING_SYNTHESIZING');
+          const startedAt = performance.now();
+
+          try {
+            const { token, region } = await getSpeechToken();
+            state.region = region;
+            const speechConfig = SpeechSDK.SpeechConfig.fromAuthorizationToken(token, region);
+            speechConfig.speechSynthesisVoiceName = voiceSelect.value;
+            const synthesizer = new SpeechSDK.SpeechSynthesizer(speechConfig);
+            synthesizer.speakTextAsync(
+              text,
+              () => {
+                state.latency = Math.max(80, Math.round(performance.now() - startedAt));
+                appendLog(`Synthesized with ${voiceSelect.value}`);
+                resetSpeakingUI();
+                synthesizer.close();
+              },
+              (error) => {
+                transcript.textContent = `Speech output failed: ${error}`;
+                appendLog('Synthesis failed');
+                resetSpeakingUI();
+                synthesizer.close();
+              }
+            );
+          } catch (error) {
+            transcript.textContent = error.message || 'Speech output failed.';
+            appendLog('Synthesis token failed');
+            resetSpeakingUI();
+          }
+        }
+
+        startBtn.addEventListener('click', startListening);
+        stopBtn.addEventListener('click', stopListening);
+        speakBtn.addEventListener('click', speakText);
+
+        renderTags();
+        renderRecords();
+        updateTelemetry();
+        setInterval(updateTelemetry, 1000);
+      })();
+    </script>
+  </body>
 </html>

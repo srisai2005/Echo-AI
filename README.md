@@ -24,7 +24,7 @@ EchoAI is a voice notes app built with Azure AI Speech. Speak into your mic and 
 ## Run it locally
 
 ```
-git clone https://github.com/saishagoel27/EchoAI
+git clone https://github.com/srisai2005/Echo-AI
 cd EchoAI
 npm install
 ```
